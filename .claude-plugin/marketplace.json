@@ -1,0 +1,18 @@
+{
+  "name": "clarus-skills",
+  "owner": { "name": "Clarus", "email": "help@withclarus.ai", "url": "https://withclarus.ai" },
+  "description": "Skills that connect your AI agent to Clarus: record production conversations, masked in your app, and replay them in a sealed sandbox.",
+  "plugins": [
+    {
+      "name": "clarus",
+      "source": "./",
+      "description": "Connect this repo's AI agent to Clarus: add the tracer, mark background jobs, set up an optional read-only database login, and check that data arrives.",
+      "version": "0.1.0",
+      "homepage": "https://withclarus.ai",
+      "repository": "https://github.com/withclarus-ai/skills",
+      "license": "MIT",
+      "keywords": ["clarus", "tracing", "replay", "ai-agents", "observability"],
+      "skills": ["./clarus-connect"]
+    }
+  ]
+}
