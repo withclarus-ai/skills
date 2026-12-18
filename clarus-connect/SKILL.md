@@ -2,7 +2,7 @@
 name: clarus-connect
 description: Connects the AI agent in this repo to Clarus (withclarus.ai) so its production conversations are recorded, masked inside the app, for replaying and testing fixes later. Adds the Clarus tracer, marks background jobs, helps set up an optional read-only database login, and checks that real data arrives. Use when the user runs /clarus-connect, says "connect Clarus", "set up Clarus", or is onboarding to Clarus.
 metadata:
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # Connect this repo to Clarus
@@ -56,8 +56,19 @@ If a key is missing or `.env` isn't ignored, stop and ask the user to run this i
 curl -fsSL https://app.withclarus.ai/install | sh
 ```
 
-It signs them in through the browser, saves `CLARUS_API_KEY` in `.env`, makes a `SANITIZER_KEY` on their machine
-(Clarus never sees it), and makes sure git ignores `.env`. Then continue.
+It makes sure git ignores `.env`, then finds the org's two keys and saves them in `.env`. Then continue.
+
+**An org has one `CLARUS_API_KEY` and one `SANITIZER_KEY`, and every repo and service uses the same two.** The
+installer never replaces them unless the user asks (`--replace-key`). How it finds them, in order:
+
+- Already in this repo's `.env` or the environment (a teammate copied them from the team's secret store): it checks
+  the API key with Clarus and uses both, with no sign-in.
+- Saved on this laptop (`~/.clarus/credentials`, owner-only) when it set up another repo: no sign-in.
+- Otherwise it signs in through the browser. For an org that has no key yet, it makes both. For an org that already
+  has a key, it stops and says to get the two keys from the team's secret store or another repo's `.env`.
+
+If it stopped like that, tell the user to copy both keys into this repo's `.env` themselves (never read, print or
+copy a key for them), then run the installer again.
 
 ## 1. Fetch the current package commands
 

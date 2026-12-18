@@ -6,10 +6,16 @@ Tell the user, plainly:
    `.env`.
 2. **Put the keys in production's settings** (the host's environment variables or secret manager):
    `CLARUS_API_KEY`, `SANITIZER_KEY`, and `CLARUS_DATABASE_URL` if they made the read-only login.
-   - Use the **same `SANITIZER_KEY` in every service and process** (API, workers, cron): it's what makes the same
-     person the same masked value everywhere.
-   - `SANITIZER_KEY` is made on their machine (kept in `~/.clarus-sanitizer-key`) and Clarus never receives it. If it
-     is lost, a new one works from then on, but masked values made with the old one won't match the new ones.
+   - **One org, one pair of keys.** Every repo and every service of the org uses the same `CLARUS_API_KEY` and the
+     same `SANITIZER_KEY`. Keep them in **one shared secret** (one entry in the secret manager) that every service
+     reads, rather than a copy per service: then a replaced key is changed in one place.
+   - The same `SANITIZER_KEY` everywhere (API, workers, cron, other repos) is what makes the same person the same
+     masked value everywhere.
+   - `SANITIZER_KEY` is made on their machine with the org's first key (saved in `~/.clarus/credentials`) and Clarus
+     never receives it. If it is lost, a new one works from then on, but masked values made with the old one won't
+     match the new ones.
+   - For another repo of the same org: run the installer there. On the same laptop it reuses the saved keys with no
+     sign-in; elsewhere, put the two keys from the shared secret in that repo's `.env` first.
 3. **Every process that runs the agent's code needs the tracer started**: the web service and each worker or
    scheduled job (`workers.md`).
 4. **After the deploy**, the Setup page on app.withclarus.ai shows production data arriving.

@@ -4,6 +4,12 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 `https://app.withclarus.ai/install/packages.json` names the oldest version it still answers correctly
 (`skill.min_version`); an older copy tells you to update.
 
+## Plugin 0.2.1
+
+- `clarus-connect` 0.1.1: one API key and one `SANITIZER_KEY` per org, reused by every repo. Step 0 explains how the
+  installer finds them (this repo's `.env` or the environment, then the keys saved on this laptop, then a sign-in that
+  never replaces the org's key unless asked). `references/deploy.md`: one shared secret for every service.
+
 ## Plugin 0.2.0
 
 - Adds `clarus-sandbox-setup` 0.1.0: the skill that sets up replays on the laptop, moved here from the `clarus`

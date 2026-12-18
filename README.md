@@ -23,6 +23,12 @@ dependency, installs both skills for Claude Code, and installs the `clarus` comm
 your coding agent, run `/clarus-connect`. Once recordings arrive, run `clarus login` and `/clarus-sandbox-setup` to
 replay them on your laptop (replays need Docker).
 
+**More than one repo.** Your org has one API key and one `SANITIZER_KEY`, and every repo and service uses the same
+two. Run the same command in each repo: on a laptop that already set up a repo it reuses the saved keys
+(`~/.clarus/credentials`, readable only by you) with no sign-in. On another laptop, first put the two keys in the
+repo's `.env`, from your team's secret store or another repo's `.env`. The installer never replaces your org's key
+unless you run it with `--replace-key`. In production, keep the two keys in one shared secret every service reads.
+
 **Claude Code, from this repo:**
 
 ```
@@ -79,7 +85,7 @@ SQL statements with their parameters and the rows they returned, outside HTTP ca
 bodies, Mongo, MySQL and Redis calls. Health checks (`/health`, `/ready`, …) are skipped.
 
 Masking happens **inside your app, before anything is sent**, keyed with your `SANITIZER_KEY`. The installer makes
-that key on your machine; Clarus never receives it. Values from fields that say what they hold (names, emails, phone
+that key on your machine, with your org's first API key; Clarus never receives it. Values from fields that say what they hold (names, emails, phone
 numbers, addresses), emails, phone and card numbers by their shape, access codes and passwords by their field or a
 phrase, secret URL parameters, and names in free text found by name lists and cues are replaced with stable fakes, so
 the same person is the same fake everywhere.

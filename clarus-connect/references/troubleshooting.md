@@ -11,10 +11,11 @@ Start with `<ANY_SETUP> check`: it names the failing piece. Its exit code adds t
 
 ## The key is rejected (401)
 
-- **An org has one live API key.** Running the installer in a second repo, or making a key on the Setup page,
-  replaces it, and the first repo's key stops working (the installer says so). Use the same `CLARUS_API_KEY` in every
-  repo and service: the user copies it from the `.env` that has the newest one, themselves. Never read or copy it for
-  them.
+- **An org has one live API key**, used by every repo and service. The installer never replaces it unless asked
+  (`--replace-key`), but the Setup page's Replace button, or a key found leaked in public, does: every copy of the old
+  key then stops working. The user puts the current key in the shared secret and in each repo's `.env`, themselves
+  (running the installer again on a laptop that saved the new key does it for that repo). Never read or copy a key
+  for them.
 - **A site other than app.withclarus.ai**: is `CLARUS_INGEST_URL` set to that site's `ingest_url`? Without it the
   tracer sends to app.withclarus.ai, which doesn't know the key (SKILL.md, step 1).
 
