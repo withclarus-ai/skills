@@ -4,6 +4,16 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 `https://app.withclarus.ai/install/packages.json` names the oldest version it still answers correctly
 (`skill.min_version`); an older copy tells you to update.
 
+## Plugin 0.3.0
+
+- `clarus-connect` 0.2.0: keys live in production's secret store, never on the laptop: the installer's browser page
+  shows them once. The skill no longer asks before editing (the pull request it opens is the review), checks with no
+  key that each service records (`clarus-setup check --local`), has the user run `clarus-setup db --apply` in their own
+  terminal for the read-only database login (required for Postgres), names where the user's platform keeps secrets,
+  opens the pull request, then asks about the app's other repos. Quiet output: one line per thing done. It tells the
+  user's setup guide on the Clarus site the PR's link and the platform (`clarus-setup guide`, names only).
+  `packages.json`'s `skill.min_version` is 0.2.0: earlier copies look for keys in `.env`.
+
 ## Plugin 0.2.1
 
 - `clarus-connect` 0.1.1: one API key and one `SANITIZER_KEY` per org, reused by every repo. Step 0 explains how the

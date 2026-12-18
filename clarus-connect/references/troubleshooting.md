@@ -1,33 +1,33 @@
 # Troubleshooting
 
-Start with `<ANY_SETUP> check`: it names the failing piece. Its exit code adds these together:
+## `check --local` says ✗ recorded nothing
 
-| code | means | do |
-|---|---|---|
-| 4 | a service lacks the tracer (not declared, or not importable) | re-run setup with `--yes`; install dependencies (`uv sync`, `npm install`) |
-| 8 | the start lines are missing or not first, or nothing starts the tracer in a service or a compose service running its code | move the lines to the top, or add `clarus-run` to that start command |
-| 16 | `CLARUS_API_KEY` or `SANITIZER_KEY` missing or invalid | the user runs the installer again (step 0) |
-| 32 | the server rejected the key, or couldn't be reached | see "The key is rejected" below; or check the network |
+- Was the service started **with the tracer**? The start lines must be the first statements of the file that runs
+  (`python.md`, `typescript.md`), or the start command must begin with `clarus-run`.
+- Did it run **without** `CLARUS_API_KEY`? With a key and no `TAPE_DIR`, the tracer sends instead of writing files.
+- Did the request reach this service, and not `/health` (never recorded)?
+- A worker: did it run a job, and is the job wrapped in `job(...)` (`workers.md`)?
+- Where did it write? `.tapes/` in the folder the process ran in. A process started from another folder writes there;
+  `TAPE_DIR=<folder>` sets it.
+- The tracer prints one line on stderr when it can't start, and the app keeps running untraced: look for it.
 
-## The key is rejected (401)
+`<ANY_SETUP> check` (without `--local`) names a missing dependency (exit bit 4) or start lines (bit 8). Its key and
+server bits (16, 32) are about keys on this machine: ignore them, keys live in production now.
 
-- **An org has one live API key**, used by every repo and service. The installer never replaces it unless asked
-  (`--replace-key`), but the Setup page's Replace button, or a key found leaked in public, does: every copy of the old
-  key then stops working. The user puts the current key in the shared secret and in each repo's `.env`, themselves
-  (running the installer again on a laptop that saved the new key does it for that repo). Never read or copy a key
-  for them.
-- **A site other than app.withclarus.ai**: is `CLARUS_INGEST_URL` set to that site's `ingest_url`? Without it the
-  tracer sends to app.withclarus.ai, which doesn't know the key (SKILL.md, step 1).
+## After the deploy, a service stays "waiting" on the Setup page
 
-## "First spans arrived" doesn't tick
+- Is `CLARUS_API_KEY` in the secret store that service reads, and did the service restart after it was added?
+- The key was replaced (Setup page's Replace, or found in public): every copy of the old one stops working. The user
+  puts the current one in the secret store. Never read or copy a key for them.
+- A site other than app.withclarus.ai: is `CLARUS_INGEST_URL` set to that site's `ingest_url`?
+- Does the service handle requests yet? "started, waiting for its first request" means the tracer runs and is fine.
 
-- Is the app's process reading `.env`? Many dev servers don't load it on their own (`uvicorn --env-file .env`,
-  `node --env-file=.env`, `dotenv`).
-- Did the request go to the service that has the tracer, and not to `/health` (never recorded)?
-- With several workers and the two lines only: switch to `clarus-run` (`fastapi.md`).
-- Work done in a queue worker: is it wrapped in `job(...)`, and is the worker started with the tracer (`workers.md`)?
-- The tracer prints one line on stderr when it can't start, and the app keeps running untraced: look for it in the
-  app's log.
+## The database shows "can't connect" or "refused"
+
+- **can't connect** (with a code): the host isn't reachable from production, the password is wrong (`28P01`), or the
+  login doesn't exist yet. `clarus-setup db --apply` again makes a new password.
+- **refused, the login can write**: `CLARUS_DATABASE_URL` holds the app's own login. It must be `clarus_ro`.
+- **no database login**: `CLARUS_DATABASE_URL` isn't set in that service.
 
 ## Something the skill can't fix
 

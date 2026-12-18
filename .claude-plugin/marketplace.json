@@ -10,8 +10,8 @@
     {
       "name": "clarus",
       "source": "./",
-      "description": "Connect this repo's AI agent to Clarus (add the tracer, mark background jobs, check data arrives), and set up the sandbox that replays a recorded conversation on your laptop.",
-      "version": "0.2.1",
+      "description": "Connect this repo's AI agent to Clarus (add the tracer, check it records, set up the read-only database login, open a pull request), and set up the sandbox that replays a recorded conversation on your laptop.",
+      "version": "0.3.0",
       "homepage": "https://withclarus.ai",
       "repository": "https://github.com/withclarus-ai/skills",
       "license": "MIT",

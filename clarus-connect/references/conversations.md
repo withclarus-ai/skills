@@ -13,7 +13,7 @@ The dry run's `conversation` step says which applies: `url`, `body` or `none`.
 ## When it says `none`
 
 - If the routes carry the id under another name (`/chats/{chat_id}`, `/threads/:id`), set the environment variable
-  the step suggests, for example `TAPE_CONVERSATION_PATH=/(?:chats)/([^/?]+)`, in `.env` and in production.
+  the step suggests, for example `TAPE_CONVERSATION_PATH=/(?:chats)/([^/?]+)`, in the service's environment (locally and in production).
 - Otherwise call it where the handler knows the id, as early as possible in the request:
 
 ```python
