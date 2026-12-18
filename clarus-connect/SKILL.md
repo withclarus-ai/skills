@@ -150,8 +150,8 @@ Ask: "Shall I make these changes?" Wait for a yes.
 
 ## 5. The read-only database login (Postgres; optional, recommended)
 
-With it, Clarus also keeps the rows each request touched (masked) and a nightly masked snapshot, so a replay sees the
-data the agent saw. Skip this step if the agent has no Postgres. Follow `postgres-readonly.md`.
+With it, Clarus also keeps the rows each request touched (masked) and a masked snapshot (the first within about 10
+minutes of connecting, then nightly), so a replay sees the data the agent saw. Skip this step if the agent has no Postgres. Follow `postgres-readonly.md`.
 
 ## 6. Verify
 

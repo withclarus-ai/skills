@@ -1,7 +1,7 @@
 # The read-only database login (Postgres)
 
 Optional, recommended. With `CLARUS_DATABASE_URL` set, the tracer also keeps the rows each request touched (masked)
-and takes a nightly masked snapshot, so a replay sees the data the agent saw. Unset, the tracer still records
+and takes a masked snapshot (the first within about 10 minutes of connecting, then nightly), so a replay sees the data the agent saw. Unset, the tracer still records
 requests, SQL and outside calls; replays just can't see the rest of the database.
 
 The login is read-only, enforced by Postgres: `clarus-setup check` refuses a superuser or a login that can write.
