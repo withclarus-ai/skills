@@ -6,6 +6,7 @@ inside your app, and replay them in a sealed sandbox to test a fix before it shi
 | Skill | What it does |
 |---|---|
 | [`clarus-connect`](clarus-connect/SKILL.md) | Adds the Clarus tracer to your agent's repo, marks background jobs, helps set up an optional read-only database login, and checks that data arrives |
+| [`clarus-sandbox-setup`](clarus-sandbox-setup/SKILL.md) | Sets up the sandbox on your laptop, once per repo, so a recorded conversation can be replayed with `clarus replay <id>`: runs `clarus sandbox-setup`, asks you one confirm question, and saves `.clarus/world.json` |
 
 ## Use it
 
@@ -18,7 +19,9 @@ curl -fsSL https://app.withclarus.ai/install | sh
 ```
 
 It signs you in through the browser, saves your keys in `.env` (and makes sure git ignores it), adds the tracer
-dependency, and installs this skill for Claude Code. Then, in your coding agent, run `/clarus-connect`.
+dependency, installs both skills for Claude Code, and installs the `clarus` command (Node 22+; it asks first). Then, in
+your coding agent, run `/clarus-connect`. Once recordings arrive, run `clarus login` and `/clarus-sandbox-setup` to
+replay them on your laptop (replays need Docker).
 
 **Claude Code, from this repo:**
 
@@ -27,7 +30,8 @@ dependency, and installs this skill for Claude Code. Then, in your coding agent,
 /plugin install clarus@clarus-skills
 ```
 
-Then run `/clarus:clarus-connect` (plugin skills carry the plugin's name in front).
+Then run `/clarus:clarus-connect`, and later `/clarus:clarus-sandbox-setup` (plugin skills carry the plugin's name in
+front). The sandbox skill needs the `clarus` command, which the one-command install above provides.
 
 **Any coding agent** (Cursor, Codex, Windsurf, and others): paste this prompt:
 
@@ -39,7 +43,7 @@ and the files in its references/ folder as it points to them. Ask me before edit
 
 Or copy the `clarus-connect` folder into your agent's skills folder (`.claude/skills/`, `.agents/skills/`, …).
 
-## What the skill will do
+## What `/clarus-connect` will do
 
 - Check that your keys are in `.env` and that git ignores it, by name only; it never reads or prints their values.
 - Run the `clarus-setup` program as a dry run and show you every file and line it would change, then wait for your yes.
@@ -49,13 +53,24 @@ Or copy the `clarus-connect` folder into your agent's skills folder (`.claude/sk
 - Show you SQL for an optional read-only Postgres login, for you or your database admin to run.
 - Run `clarus-setup check` and help you confirm that the first data arrived.
 
-## What it won't do
+## What `/clarus-connect` won't do
 
 - Read, print, log, commit or ask you for a key or a database password.
 - Edit anything before you approve the plan.
 - Change your business logic, control flow, API responses, runtime or deploy target.
 - Run the installer for you (it asks you to approve a sign-in in your browser).
 - Deploy anything. It tells you which settings to add in production; you add them.
+
+## What `/clarus-sandbox-setup` will and won't do
+
+- It runs `clarus sandbox-setup`, which finds each service's code with git, decides which services run for real and
+  which are answered from the recording, builds their images and test-replays 2 or 3 recorded conversations.
+- It asks you **one** confirm question, and only with your yes saves `.clarus/world.json` in your repo. That is the only
+  file it adds; it never edits your code, your Dockerfiles or your git history, and doesn't commit unless you ask.
+- It never reads a `.env` file and never asks for, prints or passes a secret.
+- Replays run on your laptop, in Docker. `clarus` downloads the recordings from Clarus and, when you're signed in, sends
+  Clarus one summary per replay (service names, commits, what ran for real, the verdict); the `clarus` README lists
+  exactly what leaves your laptop. Your model API key is never sent to Clarus.
 
 ## What Clarus records, and what's masked
 
