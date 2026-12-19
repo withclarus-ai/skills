@@ -4,6 +4,14 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 `https://app.withclarus.ai/install/packages.json` names the oldest version it still answers correctly
 (`skill.min_version`); an older copy tells you to update.
 
+## Unreleased
+
+- `clarus-sandbox-setup` 0.2.0: asks no questions. It runs `clarus sandbox-setup --json`, which saves the team's setup for
+  the agent on the Clarus console (one file per agent, every engineer uses it; nothing is written in the repo) and sets up
+  only that agent's own services. The skill shows the end report and asks only for the two consent cases: lending a build
+  login (the result names the exact `--allow-login` command) and a repo the git login cannot read. Needs `clarus` 0.1.9
+  (`--agent`). The master sets `skills.clarus-sandbox-setup.min_version` when 0.1.9 ships.
+
 ## Plugin 0.3.0
 
 - `clarus-connect` 0.2.0: keys live in production's secret store, never on the laptop: the installer's browser page
