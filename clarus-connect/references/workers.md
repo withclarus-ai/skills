@@ -27,6 +27,42 @@ import { job } from "clarus-tracer";
 new Worker("emails", async (j) => job("send-email", () => sendEmail(j.data)));
 ```
 
+**Wrap ONE item of work, never the poll loop.** Every `job(...)` call is recorded as its own conversation, so a
+wrapper around a loop that wakes up and looks for work records one empty conversation for every wake-up, and the
+work is hidden inside it. Put the wrapper inside the loop, around what happens for one row or one message.
+
+Before (wrong: one `job` for the whole loop, a conversation for every tick, even when nothing was due):
+
+```python
+while True:
+    with job("reminder-poller"):          # wraps the poll itself
+        for r in due():
+            send(r)
+    time.sleep(30)
+```
+
+After (right: a `job` for each reminder; a tick with nothing due records nothing):
+
+```python
+while True:
+    for r in due():
+        with job("send-reminder"):         # wraps one item of work
+            send(r)
+    time.sleep(30)
+```
+
+```ts
+// Node: the same shape
+setInterval(async () => {
+  const rows = await due();
+  for (const r of rows) await job("send-reminder", () => send(r));
+}, 30_000);
+```
+
+A queue worker (`new Worker(...)`, `@shared_task`) already hands your handler one item: wrap the handler, as above.
+Clarus lists a conversation that starts from a job under "Jobs" in Traces. It is recorded, but it is not counted
+as a conversation and cannot be replayed yet.
+
 Use short, stable names: they group runs of the same job in Clarus. If the job belongs to a chat, pass the
 conversation id: Python `job("reply", conversation_id=cid)`, Node `job("reply", fn, conversationId)`.
 
