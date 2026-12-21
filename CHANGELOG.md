@@ -6,6 +6,7 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 
 ## Unreleased
 
+- `clarus replay` exit codes: a reproduction is now 0 for REPRODUCED and 2 for UNVERIFIED REPRODUCTION (it was 1 for FAIL); a script that reads exit 1 as "reproduced" must change.
 - `clarus-connect` 0.2.1: wording from the onboarding walk. Step 3 sends one request that reaches every traced service, and a
   `✓` with `0 requests` means started, not reached. Step 4 says what a coding agent does with no terminal: print the SQL with
   `clarus-setup db`, and ask the user to run `db --apply` in their own terminal (or the SQL as their admin). `conversations.md`:
