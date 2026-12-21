@@ -2,7 +2,7 @@
 name: clarus-sandbox-setup
 description: Sets up the Clarus sandbox for the AI agent in this repo, so one recorded production conversation can be replayed on this laptop with `clarus replay <id>`. Finds each service's code with git, decides which services run for real and which are answered from the recording, builds their images, runs 2–3 test replays, and saves the team's setup on the Clarus console. It asks no questions. Use when the user runs /clarus-sandbox-setup, says "set up the Clarus sandbox", or a replay prints "run the sandbox setup skill". Safe to run again: it keeps what works and handles only what changed.
 metadata:
-  version: 0.2.0
+  version: 0.3.1
 ---
 
 # Set up the Clarus sandbox for this agent
@@ -19,7 +19,14 @@ command saves it there. Nothing is written in the repo.
 
 ## Rules
 - **Never read a `.env` file, and never ask for, print or pass a secret.** A setting's value is passed only when it is a
-  plain, non-secret value (a region, a feature switch, a name).
+  plain, non-secret value (a region, a feature switch, a name). **The one exception is not yours to handle:** the model key.
+  If the report says a model key is missing, show its one command (`clarus key set <NAME>`) and tell the user to run it in
+  their own terminal: they type the value there, hidden. Never ask them to tell you the key, never run that command yourself,
+  never put a key in a file or a flag.
+- **Setup needs 5 finished conversations in the org's map** (the same gate as `clarus replay`). Below that the command stops
+  with "needs 5 finished conversations; has N": say that line and stop; do not try to work around it.
+- **Setup never rewrites the team's split by itself.** If the report has `split change not applied` lines, show them: the team
+  changes its split in the laptop console's Sandbox page (the Services table); the hosted page is read-only.
 - **Never edit their code, their Dockerfiles or their git history.**
 - **Ask no question while the command runs.** The only questions are the two consent cases in step 4.
 - `clarus sandbox-setup` can take minutes (it builds images and runs replays). Do not interrupt it.
@@ -40,9 +47,10 @@ site instead if they were given another).
 Run `clarus sandbox-setup --json`. Add `--conversation <id>` (repeat it) only when the user gave ids of recorded
 conversations to test with; without ids the command uses the recordings of this agent that it can pull.
 It does, in order: checks the tools on this laptop; reads the service map and keeps only this agent's own services; finds
-each service's code (your clone, else a clone Clarus makes with your git login); builds it (their Dockerfile, else
-Clarus's template); runs 2–3 silent test replays; decides the split (real wherever the code was found, built and
-tested; mocked otherwise, with the reason); and saves the team setup on the console.
+each service's code (your clone, else a clone Clarus makes with your git login); decides the split before the build
+(the agent real; outside APIs mocked; the team's own services real when they can run, mocked otherwise, with the reason);
+builds each real service (their Dockerfile, else Clarus's template); runs 2–3 silent test replays (a service that does
+worse than production is mocked, with the reason); and saves the team setup on the console.
 
 If the map holds more than one agent and the command cannot tell which one this folder is for, it exits 64 and lists the
 agents. Run it again with `--agent <name>` (the user's pick: ask one short question, or use the one whose repo is this folder).
@@ -90,13 +98,12 @@ Then ask ONLY these two, and only when they apply:
 2. **Git cannot read a service's code** (`needs_repair[]` kind `code_access`). Tell the user the sentence once. If they
    have the repo somewhere else on this laptop, run again with `--repo <service>=<folder>`. If they need access, say what
    access to ask for. Until then the service is mocked; the setup is already saved.
-Never ask "is this split right?". If the user wants a service changed, they change it for the team in the Clarus console
-(the Sandbox page), or for one run with `clarus replay <id> --mock <service>` / `--real <service>`.
+Never ask "is this split right?". If the user wants a service changed, they change it for the team in the laptop console's Sandbox page (the Services table; the hosted page is read-only), or for one run with `clarus replay <id> --mock <service>` / `--real <service>`.
 
 ## 5. First replay
 Run `clarus replay <id>` for one of the pulled conversations (`next` names one) and read the VERDICT line to the user (it
 starts with one of the words below; a line `planned <id> (…)` may come before it):
-- `FAIL` = the recorded code shows the recorded failure again (the incident is reproduced). `REPLAYED` = a conversation
+- `REPRODUCED` = the recorded code shows the recorded failure again (the incident is reproduced; exit 0). `UNVERIFIED REPRODUCTION` = it happened again but something caps the run. `FAIL` = with `--code` only: your change still fails. `REPLAYED` = a conversation
   no rule flagged ran the same again. `DIFFERS` / `NOT VERIFIED` / `DIDN'T REPRODUCE` = an honest "this run cannot say";
   the reason lines say exactly why. `COULDN'T RUN` = the replay could not start; the first reason says what to fix.
 - To test a fix: change the agent's code in the working folder, then `clarus replay <id> --code dirty:<agent service>`.

@@ -6,6 +6,9 @@ saw. The login is read-only, enforced by Postgres: the tracer refuses a superuse
 
 ## Steps
 
+0. You (the coding agent) have no terminal, and `<DB_APPLY>` refuses to run without one. Run `<ANY_SETUP> db` yourself: it
+   prints the SQL (no password, no connection) and changes nothing. Show it to the user, then ask them to either run
+   `<DB_APPLY>` in their own terminal (step 1), or run that SQL as their database admin (below).
 1. Tell the user to open **their own terminal** (not this chat, and not with `!`), in this repo, and run:
 
    ```sh

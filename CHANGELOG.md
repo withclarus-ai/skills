@@ -6,6 +6,16 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 
 ## Unreleased
 
+- `clarus-connect` 0.2.1: wording from the onboarding walk. Step 3 sends one request that reaches every traced service, and a
+  `✓` with `0 requests` means started, not reached. Step 4 says what a coding agent does with no terminal: print the SQL with
+  `clarus-setup db`, and ask the user to run `db --apply` in their own terminal (or the SQL as their admin). `conversations.md`:
+  a service another traced service calls needs no conversation setting.
+- `clarus-sandbox-setup` 0.3.1: wording only. The split is decided before the build (SANDBOX_FLOW §2); the team changes it in the
+  laptop console's Sandbox page (Services table); the hosted page is read-only.
+- `clarus-sandbox-setup` 0.3.0: the gate (5 finished conversations, same line as `clarus replay`); the model key line of the
+  report and the one command `clarus key set <NAME>` the user runs in their own terminal (never through Claude); setup merges
+  into the team's file and reports a split change instead of applying it; the report is saved with the team file. Needs
+  `clarus` 0.1.49.
 - `clarus-sandbox-setup` 0.2.0: asks no questions. It runs `clarus sandbox-setup --json`, which saves the team's setup for
   the agent on the Clarus console (one file per agent, every engineer uses it; nothing is written in the repo) and sets up
   only that agent's own services. The skill shows the end report and asks only for the two consent cases: lending a build

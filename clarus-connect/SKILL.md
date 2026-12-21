@@ -2,7 +2,7 @@
 name: clarus-connect
 description: Connects the AI agent in this repo (and the app's other repos) to Clarus (withclarus.ai) so its production conversations are recorded, masked inside the app, for replaying and testing fixes later. Adds the Clarus tracer, marks background jobs, checks it records on this machine, sets up the read-only database login with the user, and opens a pull request. Use when the user runs /clarus-connect, says "connect Clarus", "set up Clarus", or is onboarding to Clarus.
 metadata:
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # Connect this repo to Clarus
@@ -97,12 +97,13 @@ the service runs in. So:
 
 1. Remove old recordings: `rm -rf .tapes */.tapes`.
 2. Start each service the way it's normally started locally (its README, `package.json` scripts, `Procfile`, compose),
-   **without** `CLARUS_API_KEY` in its environment (`env -u CLARUS_API_KEY …`), send it one real request (or run its
+   **without** `CLARUS_API_KEY` in its environment (`env -u CLARUS_API_KEY …`), send it one real request that reaches every traced service (or run its
    usual test conversation; for a worker, enqueue one job), then stop it.
    Services that run in Docker write inside their container: start them with a throwaway compose override that sets
    `TAPE_DIR: /clarus-tapes` and mounts `./.tapes:/clarus-tapes` for each one (delete the override after).
 3. Run `<ANY_SETUP> check --local`. It prints `✓ <service> 1 request · 3 model calls · 12 SQL` or `✗ <service>
-   recorded nothing`, and exits 0 when every service with the tracer recorded something.
+   recorded nothing`, and exits 0 when every service with the tracer recorded something. A `✓` with `0 requests` means the
+   service started but no request reached it yet: send one that does, and run the check again.
 4. Fix each ✗ (`troubleshooting.md`) and repeat. Then delete the recordings, which hold raw, unmasked data:
    `rm -rf .tapes */.tapes`.
 
@@ -113,7 +114,9 @@ the real check (step 7).
 
 Clarus needs it: replays see the rows the agent read only through it. If the agent's database isn't Postgres, say that
 Clarus supports Postgres only for now, run `<ANY_SETUP> guide --db other`, and skip this step. Otherwise follow
-`postgres-readonly.md`: the user runs `<DB_APPLY>` in their own terminal. Wait for them to say it's done.
+`postgres-readonly.md`. You have no terminal, and `<DB_APPLY>` refuses to run without one (a safety confirm): run
+`<ANY_SETUP> db` yourself to print the SQL, show it, and ask the user to run `<DB_APPLY>` in their own terminal or to
+run that SQL as their database admin. Wait for them to say it's done.
 
 ## 5. The keys in production
 

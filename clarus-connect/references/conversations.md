@@ -12,6 +12,9 @@ The dry run's `conversation` step says which applies: `url`, `body` or `none`.
 
 ## When it says `none`
 
+- If another traced service calls this one, nothing to set: its calls join the caller's conversation. (For example a
+  `/tools/{name}` route of a service the agent calls.) The steps below are for an entry service, the one a person or
+  a client calls first.
 - If the routes carry the id under another name (`/chats/{chat_id}`, `/threads/:id`), set the environment variable
   the step suggests, for example `TAPE_CONVERSATION_PATH=/(?:chats)/([^/?]+)`, in the service's environment (locally and in production).
 - Otherwise call it where the handler knows the id, as early as possible in the request:
