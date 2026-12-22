@@ -1,6 +1,3 @@
-// Checks the skills folder before it is copied to github.com/withclarus-ai/skills: every reference file SKILL.md
-// names exists and every file in references/ is named somewhere, the frontmatter has name/description/version, the
-// marketplace's skill paths exist, and no file holds something shaped like a Clarus key. Run: node skills/check.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
