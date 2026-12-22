@@ -6,6 +6,14 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 
 ## Unreleased
 
+- `clarus-sandbox-setup` 0.3.2: the verdict words of `clarus replay` as an engineer now reads them (`PASSED · not verified: …`,
+  `NOT FIXED`, `NOT TESTED`, `BUG DIDN'T HAPPEN AGAIN`). The stored words and exit codes did not change.
+- `clarus-connect` 0.2.2: wording from the third-agent walk (G1, G3, G5; G2 is in the program). `workers.md`: a poller that claims a batch
+  and updates it in one transaction (wrap the claim-and-send unit of a tick that had work, never an empty tick; a `job()` around a
+  transaction or inside one is fine, tested), and the dry run now lists `timer:` lines for `setInterval` and a self-rescheduling
+  `setTimeout`. `postgres-readonly.md`: what a TLS-only database needs (nothing added; what the reader does by default; how to require
+  or check it), and that for a database reachable only inside the customer's network the SQL route is the way. The program's key lines now follow
+  what the installer knows about the org's keys (never "make one" for an org that has one). Minimum version stays 0.2.0.
 - `clarus replay` exit codes: a reproduction is now 0 for REPRODUCED and 2 for UNVERIFIED REPRODUCTION (it was 1 for FAIL); a script that reads exit 1 as "reproduced" must change.
 - `clarus-connect` 0.2.1: wording from the onboarding walk. Step 3 sends one request that reaches every traced service, and a
   `✓` with `0 requests` means started, not reached. Step 4 says what a coding agent does with no terminal: print the SQL with

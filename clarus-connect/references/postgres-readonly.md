@@ -29,9 +29,16 @@ If the admin will run the SQL instead (they chose "send to my admin"): the admin
 `CLARUS_DATABASE_URL=postgresql://clarus_ro:<password>@<host>:5432/<db>` in the secret store themselves. Continue; the
 Setup page shows the database as connected after the deploy.
 
-If the production database is reachable only from inside their network, `db --apply` can't reach it from the laptop:
-the user runs `<DB_APPLY>` where the app runs (`docker compose exec app …`, a bastion host), or sends `<ANY_SETUP> db`'s
-SQL to their admin.
+**A database that accepts only TLS** needs nothing added to the URL: Clarus tries TLS first (`sslmode=prefer`; the certificate is not
+checked) and uses plain text only if the server has none. Add `?sslmode=require` to insist on TLS, or
+`?sslmode=verify-full&sslrootcert=<a CA file the app can read>` to check the certificate too (on RDS, AWS's CA bundle).
+
+If the production database is reachable only from inside their network (for example only inside a compose network, where the app's
+image is read-only and has no `clarus-setup`), `<DB_APPLY>` cannot work from the laptop, and it is not meant to run in the app's
+container. **The SQL route is the way, and it works:** run `<ANY_SETUP> db` here (it prints the SQL and connects to nothing), and the user
+or their admin runs that SQL with their own database tool where the database is reachable (for a compose database: `docker compose exec
+<the database service> psql -U <an admin login> <db>`, in the database's container, never the app's). They pick the password and put
+`CLARUS_DATABASE_URL=postgresql://clarus_ro:<password>@<host>:5432/<db>` in the secret store themselves.
 
 Never ask for the password or a URL, never write either into any file, never print the URL.
 

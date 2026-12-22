@@ -2,7 +2,7 @@
 name: clarus-sandbox-setup
 description: Sets up the Clarus sandbox for the AI agent in this repo, so one recorded production conversation can be replayed on this laptop with `clarus replay <id>`. Finds each service's code with git, decides which services run for real and which are answered from the recording, builds their images, runs 2–3 test replays, and saves the team's setup on the Clarus console. It asks no questions. Use when the user runs /clarus-sandbox-setup, says "set up the Clarus sandbox", or a replay prints "run the sandbox setup skill". Safe to run again: it keeps what works and handles only what changed.
 metadata:
-  version: 0.3.1
+  version: 0.3.2
 ---
 
 # Set up the Clarus sandbox for this agent
@@ -103,13 +103,20 @@ Never ask "is this split right?". If the user wants a service changed, they chan
 ## 5. First replay
 Run `clarus replay <id>` for one of the pulled conversations (`next` names one) and read the VERDICT line to the user (it
 starts with one of the words below; a line `planned <id> (…)` may come before it):
-- `REPRODUCED` = the recorded code shows the recorded failure again (the incident is reproduced; exit 0). `UNVERIFIED REPRODUCTION` = it happened again but something caps the run. `FAIL` = with `--code` only: your change still fails. `REPLAYED` = a conversation
-  no rule flagged ran the same again. `DIFFERS` / `NOT VERIFIED` / `DIDN'T REPRODUCE` = an honest "this run cannot say";
-  the reason lines say exactly why. `COULDN'T RUN` = the replay could not start; the first reason says what to fix.
+- `REPRODUCED` = the recorded code shows the recorded failure again (the incident is reproduced; exit 0).
+  `REPLAYED` = a conversation no rule flagged ran the same again. `DIFFERS` = it did not. `BUG DIDN'T HAPPEN AGAIN` =
+  the recorded code did not show the failure here; this is not a sign that the bug is gone. `COULDN'T RUN` = the replay
+  could not start; the first reason says what to fix.
+- A result Clarus cannot vouch for reads as what the run saw, then `· not verified:` and one cause, for example
+  `REPRODUCED · not verified: …`. This is the honest word, not an error. `NOT TESTED: …` = nothing was judged.
 - To test a fix: change the agent's code in the working folder, then `clarus replay <id> --code dirty:<agent service>`.
-  `FIXED` = the failure is gone and every answer the change got is known. `NOT VERIFIED (passed)` = the rule passes, but
-  one thing is unknown; the first reason names it. This is the honest word, not an error: a service with its own
-  database is mocked in this version, and Clarus does not invent its answer.
+  `FIXED` = the failure is gone and every answer the change got is known (a change that removes the failing step, with
+  no new action in its place, also reads `FIXED`). `PASSED · not verified: …` = the rule held, but Clarus cannot vouch
+  for the run; a service with its own database is mocked in this version, and Clarus does not invent its answer.
+  `NOT FIXED` / `BROKE SOMETHING ELSE` = your change still fails, or breaks another rule. `STILL BROKEN · not
+  verified: …` = it broke in a run Clarus cannot vouch for.
+- `verdict.json` and `--json` keep the stored words (`UNVERIFIED REPRODUCTION`, `FAIL`, `NOT VERIFIED`,
+  `DIDN'T REPRODUCE`); the exit codes are the same as before.
 
 ## When to run this skill again
 - A replay prints "the system changed since the sandbox setup: run the sandbox setup skill" (a new service, a new

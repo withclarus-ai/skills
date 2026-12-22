@@ -2,7 +2,7 @@
 name: clarus-connect
 description: Connects the AI agent in this repo (and the app's other repos) to Clarus (withclarus.ai) so its production conversations are recorded, masked inside the app, for replaying and testing fixes later. Adds the Clarus tracer, marks background jobs, checks it records on this machine, sets up the read-only database login with the user, and opens a pull request. Use when the user runs /clarus-connect, says "connect Clarus", "set up Clarus", or is onboarding to Clarus.
 metadata:
-  version: 0.2.1
+  version: 0.2.2
 ---
 
 # Connect this repo to Clarus
