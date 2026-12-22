@@ -97,6 +97,11 @@ The dry run's `job` steps find these in files that import the library: celery (`
 (`.enqueue(`), dramatiq (`@dramatiq.actor`), arq (`class WorkerSettings`), apscheduler (`.add_job(`,
 `.scheduled_job(`), huey; Node bullmq (`new Worker(`), agenda (`.define(`), node-cron (`.schedule(`).
 
+Python `asyncio.create_task(` / `ensure_future(` is listed too. A task the reply doesn't wait for (a webhook that answers at
+once and works on) records **nothing** after the reply unless wrapped: put `@job("name")` on the function it runs. Leave a
+task that the request awaits. `BackgroundTasks` (FastAPI, Starlette) needs no wrapper: it is recorded with its request. In
+`job()` the chat becomes a job, which can't be replayed. (In Node, a promise started by a request is recorded without this.)
+
 ## Start the tracer in the worker process too
 
 A worker is its own process: the tracer must start there as well.

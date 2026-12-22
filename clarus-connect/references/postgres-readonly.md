@@ -33,6 +33,15 @@ Setup page shows the database as connected after the deploy.
 it makes. There the admin runs `ALTER ROLE clarus_ro PASSWORD '<your password>';` (at least 12 characters: letters, digits,
 upper and lower case). The editor may keep this line in its history.
 
+**Row-level security** (Supabase turns it on for tables made in its editor): a table's own rules hide its rows from the new login,
+and Postgres says "0 rows", not an error. The admin's line `ALTER ROLE clarus_ro BYPASSRLS;` changes that: the login may then read
+every row, also the ones those rules would hide. It still can't change anything. It is the user's choice: ask first. Without it,
+names in those tables can stay readable in the recorded chats, and a replay lacks those rows. If the line is refused, this for each
+table does the same: `CREATE POLICY clarus_read ON <table> FOR SELECT TO clarus_ro USING (true);`
+
+**Supabase's pooler** (the host ends in `pooler.supabase.com`): the user in the URL is `clarus_ro.<project>`, with the ending the app's own
+user has after its dot, and port 5432, not 6543. `<DB_APPLY>` writes the user this way by itself.
+
 **A database that accepts only TLS** needs nothing added to the URL: Clarus tries TLS first (`sslmode=prefer`; the certificate is not
 checked) and uses plain text only if the server has none. Add `?sslmode=require` to insist on TLS, or
 `?sslmode=verify-full&sslrootcert=<a CA file the app can read>` to check the certificate too (on RDS, AWS's CA bundle).

@@ -90,6 +90,10 @@ so the setup guide knows every repo from the start.
 
 1. Run `<PY_SETUP> --yes --json` (Python services) and `<NODE_SETUP> --yes --json` (Node), in the repo root. Read
    `services`, `changed_files` and `next_steps`. Say `imported`.
+   - `cannot_record` in the answer (exit code 9): tell the user that sentence, change nothing, open no pull request, stop.
+   - `not_recorded`: tell the user each of its lines, as written, before any edit.
+   - `database.status` `not_needed` (the app reaches its database only through Supabase): skip step 4 and run
+     `<ANY_SETUP> guide --db other`, so the site's setup guide doesn't wait for a login.
 2. **Start the tracer** as the reference file says: the start lines at the very top of the entry file (the `entry`
    step's best candidate), or `clarus-run` in front of the start command. Use `clarus-run` for multi-process servers
    (`uvicorn --workers N`, `gunicorn`, Node `cluster`).
@@ -111,6 +115,9 @@ Without `CLARUS_API_KEY` the tracer sends nothing and needs no key: with `TAPE_D
 2. Start each service the way it's normally started locally (its README, `package.json` scripts, `Procfile`, compose),
    **without** `CLARUS_API_KEY` in its environment (`env -u CLARUS_API_KEY TAPE_DIR=.tapes …`), send it one real request that reaches every traced service (or run its
    usual test conversation; for a worker, enqueue one job), then stop it.
+   Read each answer: a 4xx or 5xx, or an error in the text, is not a pass, even if the check prints ✓ (it counts requests,
+   not good answers). Then read the service's log, fix what our change broke, and send it again. If it fails without our
+   change too, say so in one line, with the status, and don't call the check passed.
    Services that run in Docker write inside their container: start them with a throwaway compose override that sets
    `TAPE_DIR: /clarus-tapes` and mounts `./.tapes:/clarus-tapes` for each one (delete the override after). Never rebuild
    or replace a running app: run it as `docker compose -p clarus-check …` (map other host ports where they clash), with
@@ -122,7 +129,10 @@ Without `CLARUS_API_KEY` the tracer sends nothing and needs no key: with `TAPE_D
    service started but no request reached it yet: send one that does, and run the check again.
 4. Fix each ✗ (`troubleshooting.md`) and repeat. A `✓` passes; if the check also says `No SQL was recorded`, that is
    not a failure: tell the user in one line, and if the code reads a database, send a request that reads it and check
-   again. Then delete the recordings, which hold raw, unmasked data: `<ANY_SETUP> clean`.
+   again. `No model call was recorded` is different: if the request reached the agent's model, do not pass over it. Find
+   where the call runs (an `asyncio.create_task` the reply doesn't wait for, or a queue worker: wrap it in `job()`, `workers.md`; not
+   FastAPI's `BackgroundTasks`, which is recorded with its request; a child program such as the Claude Agent SDK: tell the user Clarus can't record it yet) and check again; if it stays, say so plainly
+   in your last message. Then delete the recordings, which hold raw, unmasked data: `<ANY_SETUP> clean`.
 
 If a service does not start or answer because no model key is set here, say so in one line with the next step: they
 set it in their own terminal and start the service there with `env -u CLARUS_API_KEY TAPE_DIR=.tapes …`, or skip the
@@ -159,11 +169,12 @@ value.
 2. Commit only the changes Clarus needs: step 2's files **and the changes the installer left uncommitted** (the tracer
    dependency in the package or requirements files and their lock files: without it the app does not start). Run
    `git status` and read each change; nothing else, and never `.tapes/` or `.env`. A message such as `Add the Clarus tracer`.
-3. Say `opening PR`, push, and open it: `gh pr create --fill` (GitHub) or the platform's equivalent. Without `gh` or a
-   remote, leave the commit on the branch and say how to open the PR.
+3. Say `opening PR`, push, and open it: `gh pr create --title "Add the Clarus tracer" --body "<description>"` (GitHub) or
+   the platform's equivalent. The description, written first, lists the services, the files changed, and the keys
+   production needs (by name only). Without `gh` or a remote, leave the commit on the branch, say how to open the PR, and
+   give the user the description to paste.
 
-The PR's description lists the services, the files changed, and the keys production needs (by name only). Once it's
-open, run `<ANY_SETUP> guide --pr <its https URL>`.
+Once it's open, run `<ANY_SETUP> guide --pr <its https URL>`.
 
 The `guide` commands tell the user's setup guide (on the Clarus site) a step's progress: names and links only, never a
 key. Without a setup guide on this laptop they print so and do nothing; never stop or retry over one.
