@@ -2,7 +2,7 @@
 name: clarus-connect
 description: Connects the AI agent in this repo (and the app's other repos) to Clarus (withclarus.ai) so its production conversations are recorded, masked inside the app, for replaying and testing fixes later. Adds the Clarus tracer, marks background jobs, checks it records on this machine, sets up the read-only database login with the user, and opens a pull request. Use when the user runs /clarus-connect, says "connect Clarus", "set up Clarus", or is onboarding to Clarus.
 metadata:
-  version: 0.2.2
+  version: 0.2.5
 ---
 
 # Connect this repo to Clarus
@@ -20,7 +20,7 @@ database login). You run the program; it never edits application code, you do.
 
 - **Never print, paste, log or commit a key or a password**, and never ask the user to paste one into this chat.
   `CLARUS_API_KEY`, `SANITIZER_KEY` and `CLARUS_DATABASE_URL` belong in production's secret store, which the user fills
-  themselves. Never read `.env` files. Never put a key on this laptop: the local check needs none.
+  themselves. Never read `.env` files. Never put a key on this laptop: the local check needs no Clarus key.
 - **Commands that show or ask for a secret run in the user's own terminal**, never through you and never with Claude
   Code's `!` prefix (its output lands in this chat): `clarus-setup db --apply`, and any command that sets a secret in
   their platform. Give the command, then wait for the user to say it's done.
@@ -76,6 +76,11 @@ Load **only** the reference files that match, from `references/` next to this fi
 | Before telling the user how to deploy | `deploy.md` |
 | Something doesn't work | `troubleshooting.md` |
 
+Before you change a file, ask once: **"Does your agent call other services of yours that live in other repos? Tell me
+their folders."** Name the ones you can see: a host in the code or the compose file (such as `stay-tools:4402`) with a
+folder of that name beside this repo. "No" is an answer. For each folder named, do step 2 in it too, before any step 3,
+so the setup guide knows every repo from the start.
+
 ## 2. Apply
 
 1. Run `<PY_SETUP> --yes --json` (Python services) and `<NODE_SETUP> --yes --json` (Node), in the repo root. Read
@@ -92,20 +97,27 @@ One line per service: `added the tracer to <service> (<file>)`.
 
 ## 3. Check it records, on this machine
 
-Without `CLARUS_API_KEY` the tracer sends nothing and needs no key: it writes what it records to `.tapes/` in the folder
-the service runs in. So:
+Without `CLARUS_API_KEY` the tracer sends nothing and needs no key: with `TAPE_DIR=.tapes` it writes what it records to
+`.tapes/` in the folder the service runs in. So:
 
-1. Remove old recordings: `rm -rf .tapes */.tapes`.
+1. Remove old recordings: `<ANY_SETUP> clean`.
 2. Start each service the way it's normally started locally (its README, `package.json` scripts, `Procfile`, compose),
-   **without** `CLARUS_API_KEY` in its environment (`env -u CLARUS_API_KEY …`), send it one real request that reaches every traced service (or run its
+   **without** `CLARUS_API_KEY` in its environment (`env -u CLARUS_API_KEY TAPE_DIR=.tapes …`), send it one real request that reaches every traced service (or run its
    usual test conversation; for a worker, enqueue one job), then stop it.
    Services that run in Docker write inside their container: start them with a throwaway compose override that sets
-   `TAPE_DIR: /clarus-tapes` and mounts `./.tapes:/clarus-tapes` for each one (delete the override after).
+   `TAPE_DIR: /clarus-tapes` and mounts `./.tapes:/clarus-tapes` for each one (delete the override after). Never rebuild
+   or replace a running app: run it as `docker compose -p clarus-check …` (map other host ports where they clash), with
+   no env file that holds production's secrets, and end with `docker compose -p clarus-check down`.
 3. Run `<ANY_SETUP> check --local`. It prints `✓ <service> 1 request · 3 model calls · 12 SQL` or `✗ <service>
    recorded nothing`, and exits 0 when every service with the tracer recorded something. A `✓` with `0 requests` means the
    service started but no request reached it yet: send one that does, and run the check again.
-4. Fix each ✗ (`troubleshooting.md`) and repeat. Then delete the recordings, which hold raw, unmasked data:
-   `rm -rf .tapes */.tapes`.
+4. Fix each ✗ (`troubleshooting.md`) and repeat. A `✓` passes; if the check also says `No SQL was recorded`, that is
+   not a failure: tell the user in one line, and if the code reads a database, send a request that reads it and check
+   again. Then delete the recordings, which hold raw, unmasked data: `<ANY_SETUP> clean`.
+
+If a service does not start or answer because no model key is set here, say so in one line with the next step: they
+set it in their own terminal and start the service there with `env -u CLARUS_API_KEY TAPE_DIR=.tapes …`, or skip the
+check for that service. Never ask for the key, and never build a stand-in model.
 
 If a service can't start here (it needs cloud resources you don't have), say so in one line and move on: production is
 the real check (step 7).
@@ -114,7 +126,8 @@ the real check (step 7).
 
 Clarus needs it: replays see the rows the agent read only through it. If the agent's database isn't Postgres, say that
 Clarus supports Postgres only for now, run `<ANY_SETUP> guide --db other`, and skip this step. Otherwise follow
-`postgres-readonly.md`. You have no terminal, and `<DB_APPLY>` refuses to run without one (a safety confirm): run
+`postgres-readonly.md`. **With a setup guide, print no SQL and no key lines:** its steps 3 and 4 show them; say in one
+line that the guide has them, and go on to the pull request without waiting. Without one: you have no terminal, and `<DB_APPLY>` refuses to run without one (a safety confirm): run
 `<ANY_SETUP> db` yourself to print the SQL, show it, and ask the user to run `<DB_APPLY>` in their own terminal or to
 run that SQL as their database admin. Wait for them to say it's done.
 
@@ -127,14 +140,16 @@ this repo deploys from its files, and run `<ANY_SETUP> guide --platform <name>` 
 - `told the setup guide` (or that the guide didn't take it): in the setup guide on their Clarus site, step 4, **Show my keys**.
 - `no setup guide on this laptop`: on the page the installer opened in their browser when they signed in.
 
-Then tell the user the exact place or command for that platform, with placeholders, never values. Ask the user to confirm all three are there. Never ask for a
+With a setup guide, print no SQL and no key lines and go on (the guide says where they go). Without one:
+tell the user the exact place or command for that platform, with placeholders, never values. Ask the user to confirm all three are there. Never ask for a
 value.
 
 ## 6. Open the pull request
 
 1. A branch: `git switch -c clarus/connect` (another name if it exists).
-2. Commit only the changes Clarus needs (step 2's files, nothing else; never `.tapes/` or `.env`), with a message such as
-   `Add the Clarus tracer`.
+2. Commit only the changes Clarus needs: step 2's files **and the changes the installer left uncommitted** (the tracer
+   dependency in the package or requirements files and their lock files: without it the app does not start). Run
+   `git status` and read each change; nothing else, and never `.tapes/` or `.env`. A message such as `Add the Clarus tracer`.
 3. Say `opening PR`, push, and open it: `gh pr create --fill` (GitHub) or the platform's equivalent. Without `gh` or a
    remote, leave the commit on the branch and say how to open the PR.
 
@@ -146,10 +161,17 @@ key. Without a setup guide on this laptop they print so and do nothing; never st
 
 ## 7. Other repos, then finish
 
-Ask once: **"Does this app have other repos (another service, a worker)?"** For each folder the user names: `cd` there
-and run the steps from 0 again. Its keys are the same (one API key and one `SANITIZER_KEY` per org); if it deploys to a
-different place than this repo, it needs them there too (`deploy.md`, "Another repo").
+With more than one repo, do the work in EACH repo: the tracer, the local check and a pull request. Do the database login
+and the keys once, where the services run in the same place: no second SQL, no second login. There is one API key and
+one `SANITIZER_KEY` per org; a repo that deploys to a different place needs them there too (`deploy.md`, "Another repo").
 
-Finish with a short summary: the PRs, what was checked here, what the user still does (merge, deploy, the keys in the
-secret store), and: **after the deploy, the setup guide (or the Setup page, https://app.withclarus.ai) shows each service
-as receiving and the database as connected.** That is the proof it works.
+**With a setup guide** (a `guide` command said `told the setup guide`), your last message is at most 8 lines: each pull
+request's link; one line on what it changes; "Go back to the setup guide in your browser. It shows the rest, one step at
+a time."; "Don't merge before its step 4 is done"; and only what the guide cannot know: the command that opens this
+database's console (from the repo, for example `docker compose exec db psql -U <user> <database>`; never a password).
+No SQL, no key lines, no deploy block.
+
+**Without one**, finish with a short summary: the PRs, what was checked here, what the user still does (merge, deploy, the keys in the
+secret store), and: **setup is done when the setup guide on https://app.withclarus.ai says "You're set up": each service
+is receiving, the database is connected and its first copy is complete** (it starts by itself, 10 minutes at most;
+chats from before it replay only with the rows they touched themselves).

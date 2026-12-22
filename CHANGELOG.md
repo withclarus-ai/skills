@@ -6,6 +6,18 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 
 ## Unreleased
 
+- `clarus-connect` 0.2.5: recordings are removed with `clarus-setup clean`; an app that needs a model key this laptop
+  lacks is said in one line with the next step (no key asked for, no stand-in model); a local check with no SQL is told to
+  the user and still passes.
+- `clarus-sandbox-setup` 0.3.3: where to change the split now names the page's words ("Change for this run"); a `clarus` older than the site's `min_version` (now the version the site serves) is asked
+  to update and the setup goes on; only a missing `clarus` stops it. A newer one is not mentioned. A login or code access the agent itself needs:
+  the skill says that nothing is saved and the sandbox can't run until then (it said the service is mocked and the setup is
+  saved, which is true only for other services). It no longer starts a replay at the end: its last line is the command's own next step
+  (`clarus open INC-<number>`, or nothing yet).
+- `clarus-connect` 0.2.4: before it changes a file it asks about services in other repos; each repo gets the tracer, the
+  local check and a pull request, and the database login and keys are done once.
+- `clarus-connect` 0.2.3: `troubleshooting.md`: a lost database password (`clarus-setup db --apply` again keeps the login's password
+  unless you type `new password`).
 - `clarus-sandbox-setup` 0.3.2: the verdict words of `clarus replay` as an engineer now reads them (`PASSED · not verified: …`,
   `NOT FIXED`, `NOT TESTED`, `BUG DIDN'T HAPPEN AGAIN`). The stored words and exit codes did not change.
 - `clarus-connect` 0.2.2: wording from the third-agent walk (G1, G3, G5; G2 is in the program). `workers.md`: a poller that claims a batch

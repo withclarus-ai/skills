@@ -7,7 +7,7 @@ same in every service of the org:
 |---|---|---|
 | `CLARUS_API_KEY` | shown once in the user's browser: the setup guide's step 4, or the installer's sign-in page | one per org; Clarus keeps only a scrambled copy |
 | `SANITIZER_KEY` | made in that same browser page, never sent to Clarus | the store is its only copy: the same one everywhere |
-| `CLARUS_DATABASE_URL` | shown once by `clarus-setup db --apply` | the read-only `clarus_ro` login |
+| `CLARUS_DATABASE_URL` | printed once by `clarus-setup db --apply`; by hand: `postgresql://clarus_ro:<password>@<host>:5432/<database>` | the read-only `clarus_ro` login |
 | `CLARUS_INGEST_URL` | only for a Clarus site other than app.withclarus.ai | not a secret |
 
 **Keep them in one shared secret** that every service reads, rather than a copy per service: a replaced key then
@@ -49,7 +49,8 @@ one stops working everywhere).
 2. **Every process that runs the agent's code needs the tracer started**: the web service and each worker or scheduled
    job (`workers.md`).
 3. The Setup page shows each service as **receiving** within about a minute of its first request, and the database as
-   **connected**.
+   **connected**. Setup is done when the guide says **"You're set up"**: that also waits for the first copy of the database
+   (it starts by itself, 10 minutes at most), unless copies are off or the database isn't Postgres.
 
 The tracer reads the commit it runs from the usual variables (Render, Railway, Vercel, Heroku, AWS CodeBuild,
 CircleCI, GitHub Actions and others set them), or `GIT_COMMIT` if the build passes it in. `clarus-setup` adds the

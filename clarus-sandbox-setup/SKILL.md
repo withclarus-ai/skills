@@ -1,8 +1,8 @@
 ---
 name: clarus-sandbox-setup
-description: Sets up the Clarus sandbox for the AI agent in this repo, so one recorded production conversation can be replayed on this laptop with `clarus replay <id>`. Finds each service's code with git, decides which services run for real and which are answered from the recording, builds their images, runs 2–3 test replays, and saves the team's setup on the Clarus console. It asks no questions. Use when the user runs /clarus-sandbox-setup, says "set up the Clarus sandbox", or a replay prints "run the sandbox setup skill". Safe to run again: it keeps what works and handles only what changed.
+description: Sets up the Clarus sandbox for the AI agent in this repo, so a recorded production conversation can be replayed on this laptop (an incident opens with `clarus open INC-<number>`). Finds each service's code with git, decides which services run for real and which are answered from the recording, builds their images, runs 2–3 test replays, and saves the team's setup on the Clarus console. It asks no questions. Use when the user runs /clarus-sandbox-setup, says "set up the Clarus sandbox", or a replay prints "run the sandbox setup skill". Safe to run again: it keeps what works and handles only what changed.
 metadata:
-  version: 0.3.2
+  version: 0.3.3
 ---
 
 # Set up the Clarus sandbox for this agent
@@ -26,7 +26,8 @@ command saves it there. Nothing is written in the repo.
 - **Setup needs 5 finished conversations in the org's map** (the same gate as `clarus replay`). Below that the command stops
   with "needs 5 finished conversations; has N": say that line and stop; do not try to work around it.
 - **Setup never rewrites the team's split by itself.** If the report has `split change not applied` lines, show them: the team
-  changes its split in the laptop console's Sandbox page (the Services table); the hosted page is read-only.
+  changes it on the laptop's Sandbox page, under "Change for this run", and saves it for the team there; the hosted
+  page is read-only.
 - **Never edit their code, their Dockerfiles or their git history.**
 - **Ask no question while the command runs.** The only questions are the two consent cases in step 4.
 - `clarus sandbox-setup` can take minutes (it builds images and runs replays). Do not interrupt it.
@@ -36,8 +37,11 @@ command saves it there. Nothing is written in the repo.
 ## 0. Check the laptop
 Run `clarus --version`, `docker ps`, and fetch `https://app.withclarus.ai/install/packages.json` (use the user's Clarus
 site instead if they were given another).
-- **`clarus` missing, or older than `clarus.min_version`** in `packages.json`: ask the user to run the Clarus installer in
-  their own terminal: `curl -fsSL https://app.withclarus.ai/install | sh`. Then stop.
+- **`clarus` missing**: ask the user to run the Clarus installer in their own terminal:
+  `curl -fsSL https://app.withclarus.ai/install | sh`. Then stop.
+- **`clarus` older than `clarus.min_version`** in `packages.json`: ask the user to run the same installer when it suits
+  them, and go on: do not stop for it. If a `clarus` command is then unknown or says a newer clarus is needed, the update
+  is needed now. A `clarus` newer than it is fine: say nothing.
 - **This skill's `version` is lower than `skills.clarus-sandbox-setup.min_version`**: the installer updates it too.
 - If Docker is not running, ask them to start it.
 - If `clarus` says "you are not signed in", ask the user to run `clarus login` in their own terminal (it needs a code
@@ -91,32 +95,26 @@ Show the user, short, from the result:
 Then ask ONLY these two, and only when they apply:
 1. **A build needs a login** (`needs_login[]`: a private package registry). Say: "<service> needs your npm login to
    build, so it is mocked for now. May Clarus lend this laptop's `~/.npmrc` to the install step of that service's builds?"
+   When the service is the agent (the command ended with exit 3), do not say "mocked": say "nothing is saved and the sandbox
+   can't run until the login is lent", then ask the same question.
    (pip: "…`~/.netrc` (the logins of every host in it), `pip.conf` and `uv.toml`…"). Add: "The files are mounted for that step
    only; they are not copied into an image or into the setup file. The yes stays for this service on this laptop until you
    remove its line from `~/.clarus/build-logins.json`." Yes → run the `command` the result printed (it holds the exact
-   `--allow-login <service>=npm`). No → leave it: that service stays mocked.
+   `--allow-login <service>=npm`). No → leave it: that service stays mocked. For the agent: nothing is saved and the sandbox
+   can't run until the login is lent; tell them that.
 2. **Git cannot read a service's code** (`needs_repair[]` kind `code_access`). Tell the user the sentence once. If they
    have the repo somewhere else on this laptop, run again with `--repo <service>=<folder>`. If they need access, say what
-   access to ask for. Until then the service is mocked; the setup is already saved.
-Never ask "is this split right?". If the user wants a service changed, they change it for the team in the laptop console's Sandbox page (the Services table; the hosted page is read-only), or for one run with `clarus replay <id> --mock <service>` / `--real <service>`.
+   access to ask for. Until then the service is mocked; the setup is already saved. For the agent: nothing is saved and the
+   sandbox can't run until git can read its code.
+Never ask "is this split right?". If the user wants a service changed, they change it for the team on the laptop's Sandbox page, under "Change for this run" (the hosted page is read-only), or for one run with `clarus replay <id> --mock <service>` / `--real <service>`.
 
-## 5. First replay
-Run `clarus replay <id>` for one of the pulled conversations (`next` names one) and read the VERDICT line to the user (it
-starts with one of the words below; a line `planned <id> (…)` may come before it):
-- `REPRODUCED` = the recorded code shows the recorded failure again (the incident is reproduced; exit 0).
-  `REPLAYED` = a conversation no rule flagged ran the same again. `DIFFERS` = it did not. `BUG DIDN'T HAPPEN AGAIN` =
-  the recorded code did not show the failure here; this is not a sign that the bug is gone. `COULDN'T RUN` = the replay
-  could not start; the first reason says what to fix.
-- A result Clarus cannot vouch for reads as what the run saw, then `· not verified:` and one cause, for example
-  `REPRODUCED · not verified: …`. This is the honest word, not an error. `NOT TESTED: …` = nothing was judged.
-- To test a fix: change the agent's code in the working folder, then `clarus replay <id> --code dirty:<agent service>`.
-  `FIXED` = the failure is gone and every answer the change got is known (a change that removes the failing step, with
-  no new action in its place, also reads `FIXED`). `PASSED · not verified: …` = the rule held, but Clarus cannot vouch
-  for the run; a service with its own database is mocked in this version, and Clarus does not invent its answer.
-  `NOT FIXED` / `BROKE SOMETHING ELSE` = your change still fails, or breaks another rule. `STILL BROKEN · not
-  verified: …` = it broke in a run Clarus cannot vouch for.
-- `verdict.json` and `--json` keep the stored words (`UNVERIFIED REPRODUCTION`, `FAIL`, `NOT VERIFIED`,
-  `DIDN'T REPRODUCE`); the exit codes are the same as before.
+## 5. The one next step
+The command's last line is `Next: …`, and `setup.next` says the same. Make it the last line of your last message, with the same
+command and nothing after it:
+- an incident of this agent exists: `Next: clarus open INC-<number>` (the newest one, followed by `(the newest of <N>)` when
+  there are more; its page shows the same command). The user runs it in their own terminal. Do not start a replay yourself.
+- no incident yet: `Next: nothing now. When Clarus finds an incident, its page has the command that opens it here.`
+- anything else the command printed there (the incidents could not be read, a commit to make first): say it as it stands.
 
 ## When to run this skill again
 - A replay prints "the system changed since the sandbox setup: run the sandbox setup skill" (a new service, a new

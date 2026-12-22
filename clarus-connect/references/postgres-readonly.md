@@ -29,6 +29,10 @@ If the admin will run the SQL instead (they chose "send to my admin"): the admin
 `CLARUS_DATABASE_URL=postgresql://clarus_ro:<password>@<host>:5432/<db>` in the secret store themselves. Continue; the
 Setup page shows the database as connected after the deploy.
 
+**A web SQL editor** (Supabase, Neon, a cloud console) does not know psql's `\password`, and Neon refuses the hashed password
+it makes. There the admin runs `ALTER ROLE clarus_ro PASSWORD '<your password>';` (at least 12 characters: letters, digits,
+upper and lower case). The editor may keep this line in its history.
+
 **A database that accepts only TLS** needs nothing added to the URL: Clarus tries TLS first (`sslmode=prefer`; the certificate is not
 checked) and uses plain text only if the server has none. Add `?sslmode=require` to insist on TLS, or
 `?sslmode=verify-full&sslrootcert=<a CA file the app can read>` to check the certificate too (on RDS, AWS's CA bundle).
