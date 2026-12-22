@@ -2,7 +2,7 @@
 name: clarus-connect
 description: Connects the AI agent in this repo (and the app's other repos) to Clarus (withclarus.ai) so its production conversations are recorded, masked inside the app, for replaying and testing fixes later. Adds the Clarus tracer, marks background jobs, checks it records on this machine, sets up the read-only database login with the user, and opens a pull request. Use when the user runs /clarus-connect, says "connect Clarus", "set up Clarus", or is onboarding to Clarus.
 metadata:
-  version: 0.2.5
+  version: 0.2.6
 ---
 
 # Connect this repo to Clarus
@@ -42,6 +42,11 @@ curl -fsSL https://app.withclarus.ai/install/packages.json
 
 Fields used below: `<PY_SETUP>` is `python.setup`, `<NODE_SETUP>` is `node.setup`, `<ANY_SETUP>` is `setup_any`,
 `<DB_APPLY>` is `db_apply`. Run them exactly as given; if `uvx` is missing, use `python.setup_alternatives`.
+
+`setup_any` and `db_apply` run through `npx`. Without `npx` (no Node), `<ANY_SETUP>` is `python.setup` and `<DB_APPLY>` is `uvx --from 'clarus-tracer[db] @ <python.url>' clarus-setup db --apply`
+(with `pipx` and no `uvx`: `pipx run --spec 'clarus-tracer[db] @ <python.url>' clarus-setup db --apply`).
+With neither `uvx` nor `pipx`: `python3 -m venv ~/.cache/clarus-setup && ~/.cache/clarus-setup/bin/pip install -q 'clarus-tracer[db] @ <python.url>'`, then
+`~/.cache/clarus-setup/bin/clarus-setup` replaces `uvx --from … clarus-setup` in every command, `<DB_APPLY>` included.
 
 - If this skill's `version` (top of this file) is lower than `skill.min_version`, tell the user to update the skill
   (the README of github.com/withclarus-ai/skills) and stop.
@@ -100,7 +105,9 @@ One line per service: `added the tracer to <service> (<file>)`.
 Without `CLARUS_API_KEY` the tracer sends nothing and needs no key: with `TAPE_DIR=.tapes` it writes what it records to
 `.tapes/` in the folder the service runs in. So:
 
-1. Remove old recordings: `<ANY_SETUP> clean`.
+1. Remove old recordings: `<ANY_SETUP> clean`. Install what setup added before you start a service, with the project's
+   own tool (`pip install -r requirements.txt` in the service's environment, `uv sync`, `poetry install`, `npm install` (or pnpm, yarn, bun);
+   a Docker build does it by itself), or the start fails because `clarus_tracer` or `clarus-run` isn't there.
 2. Start each service the way it's normally started locally (its README, `package.json` scripts, `Procfile`, compose),
    **without** `CLARUS_API_KEY` in its environment (`env -u CLARUS_API_KEY TAPE_DIR=.tapes …`), send it one real request that reaches every traced service (or run its
    usual test conversation; for a worker, enqueue one job), then stop it.
@@ -108,6 +115,8 @@ Without `CLARUS_API_KEY` the tracer sends nothing and needs no key: with `TAPE_D
    `TAPE_DIR: /clarus-tapes` and mounts `./.tapes:/clarus-tapes` for each one (delete the override after). Never rebuild
    or replace a running app: run it as `docker compose -p clarus-check …` (map other host ports where they clash), with
    no env file that holds production's secrets, and end with `docker compose -p clarus-check down`.
+   On macOS, if a service starts with gunicorn, put `no_proxy='*'` in front of that one start command, for this check only
+   (its workers can crash while recording, in a macOS proxy lookup; Linux is fine). Never write it into their files or config.
 3. Run `<ANY_SETUP> check --local`. It prints `✓ <service> 1 request · 3 model calls · 12 SQL` or `✗ <service>
    recorded nothing`, and exits 0 when every service with the tracer recorded something. A `✓` with `0 requests` means the
    service started but no request reached it yet: send one that does, and run the check again.

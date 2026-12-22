@@ -6,6 +6,10 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 
 ## Unreleased
 
+- `clarus-connect` 0.2.6: on a Mac, a gunicorn service is started with `no_proxy='*'` for the local check only (its
+  workers can crash while recording); `check --local` says so when such a service recorded nothing.
+- `clarus-connect` 0.2.6: a laptop with no Node, or with neither `uv` nor `pipx`, has a command for every step.
+- `clarus-connect` 0.2.6: what setup added is installed before the local check starts a service.
 - `clarus-connect` 0.2.5: recordings are removed with `clarus-setup clean`; an app that needs a model key this laptop
   lacks is said in one line with the next step (no key asked for, no stand-in model); a local check with no SQL is told to
   the user and still passes.
