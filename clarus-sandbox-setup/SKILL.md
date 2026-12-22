@@ -1,6 +1,6 @@
 ---
 name: clarus-sandbox-setup
-description: Sets up the Clarus sandbox for the AI agent in this repo, so a recorded production conversation can be replayed on this laptop (an incident opens with `clarus open INC-<number>`). Finds each service's code with git, decides which services run for real and which are answered from the recording, builds their images, runs 2–3 test replays, and saves the team's setup on the Clarus console. It asks no questions. Use when the user runs /clarus-sandbox-setup, says "set up the Clarus sandbox", or a replay prints "run the sandbox setup skill". Safe to run again: it keeps what works and handles only what changed.
+description: Sets up the Clarus sandbox for the AI agent in this repo, so a recorded production conversation can be replayed on this laptop (an incident opens with `clarus open INC-<number>`). Finds each service's code with git, decides which services run for real and which are answered from the recording, builds their images, runs 2–3 test replays, and saves the team's setup in Clarus. It asks no questions. Use when the user runs /clarus-sandbox-setup, says "set up the Clarus sandbox", or a replay prints "run the sandbox setup skill". Safe to run again: it keeps what works and handles only what changed.
 metadata:
   version: 0.3.3
 ---
@@ -14,7 +14,7 @@ user its end report, and ask only for the two things in step 4.** You decide not
 or mocked.
 
 Words: **real** = the service's own code runs in a container. **Mocked** = Clarus answers for it from the recording.
-**Team setup** = the one setup file for this agent, kept on the Clarus console. Every engineer of the org uses it; the
+**Team setup** = the one setup file for this agent, kept in Clarus. Every engineer of the org uses it; the
 command saves it there. Nothing is written in the repo.
 
 ## Rules
@@ -54,14 +54,14 @@ It does, in order: checks the tools on this laptop; reads the service map and ke
 each service's code (your clone, else a clone Clarus makes with your git login); decides the split before the build
 (the agent real; outside APIs mocked; the team's own services real when they can run, mocked otherwise, with the reason);
 builds each real service (their Dockerfile, else Clarus's template); runs 2–3 silent test replays (a service that does
-worse than production is mocked, with the reason); and saves the team setup on the console.
+worse than production is mocked, with the reason); and saves the team setup in Clarus.
 
 If the map holds more than one agent and the command cannot tell which one this folder is for, it exits 64 and lists the
 agents. Run it again with `--agent <name>` (the user's pick: ask one short question, or use the one whose repo is this folder).
 
 ## 2. Read the result
 The last line of stdout is one JSON line; everything is under `setup`:
-- `phase`: `written` = saved on the console · `unchanged` = the team setup already holds exactly this · `draft` = NOT saved
+- `phase`: `written` = saved in Clarus · `unchanged` = the team setup already holds exactly this · `draft` = NOT saved
   (see `needs_repair`: the agent itself cannot run yet).
 - `team`: `{ agent, version, saved }`. `adopted` is set when a teammate saved first: their file is used, and the command
   said so. Run it again to test their file.
@@ -86,7 +86,7 @@ the user and go on without it.
 
 ## 4. The end report, and the only two things to ask
 Show the user, short, from the result:
-- **Saved:** "The team setup for <agent> is saved on the Clarus console (version <version>). Every engineer's sandbox
+- **Saved:** "The team setup for <agent> is saved in Clarus (version <version>). Every engineer's sandbox
   uses it." (`unchanged`: "was already up to date"; `adopted`: "<name> saved it first; theirs is used").
 - **Real:** each service and how it was tested ("answers as production did" / "not tested yet").
 - **Mocked:** each service with its `reason.text`; for `mocked_today` add "it runs for real when <when>".

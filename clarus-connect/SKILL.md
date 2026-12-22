@@ -89,7 +89,9 @@ so the setup guide knows every repo from the start.
 ## 2. Apply
 
 1. Run `<PY_SETUP> --yes --json` (Python services) and `<NODE_SETUP> --yes --json` (Node), in the repo root. Read
-   `services`, `changed_files` and `next_steps`. Say `imported`.
+   `services`, `changed_files` and `next_steps`. Say `imported`. Put `CLARUS_SETUP_FROM=guide` in front of both: then
+   they print no key or database steps. Pass on none of the `keys` and `database` steps in the answer either: the setup
+   guide in the user's browser shows them when it is their turn.
    - `cannot_record` in the answer (exit code 9): tell the user that sentence, change nothing, open no pull request, stop.
    - `not_recorded`: tell the user each of its lines, as written, before any edit.
    - `database.status` `not_needed` (the app reaches its database only through Supabase): skip step 4 and run
@@ -124,10 +126,11 @@ Without `CLARUS_API_KEY` the tracer sends nothing and needs no key: with `TAPE_D
    no env file that holds production's secrets, and end with `docker compose -p clarus-check down`.
    On macOS, if a service starts with gunicorn, put `no_proxy='*'` in front of that one start command, for this check only
    (its workers can crash while recording, in a macOS proxy lookup; Linux is fine). Never write it into their files or config.
-3. Run `<ANY_SETUP> check --local`. It prints `✓ <service> 1 request · 3 model calls · 12 SQL` or `✗ <service>
-   recorded nothing`, and exits 0 when every service with the tracer recorded something. A `✓` with `0 requests` means the
+3. Run `<ANY_SETUP> check --local`. It prints `✓ <service> 1 request · 3 model calls · 12 SQL · its name in Clarus: <name>` or
+   `✗ <service> recorded nothing`, and exits 0 when every service with the tracer recorded something. A `✓` with `0 requests` means the
    service started but no request reached it yet: send one that does, and run the check again.
-4. Fix each ✗ (`troubleshooting.md`) and repeat. A `✓` passes; if the check also says `No SQL was recorded`, that is
+4. Fix each ✗ (`troubleshooting.md`) and repeat. If a line says that two services have one name, put the `TAPE_SERVICE=…` it gives into
+   that service's own Dockerfile or its own entry in the compose file (in this pull request; never in an env file the services share), start it with that and check again. A `✓` passes; if the check also says `No SQL was recorded`, that is
    not a failure: tell the user in one line, and if the code reads a database, send a request that reads it and check
    again. `No model call was recorded` is different: if the request reached the agent's model, do not pass over it. Find
    where the call runs (an `asyncio.create_task` the reply doesn't wait for, or a queue worker: wrap it in `job()`, `workers.md`; not
