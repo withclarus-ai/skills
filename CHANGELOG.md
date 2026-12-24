@@ -6,6 +6,8 @@ Each skill's version is in its `SKILL.md` (`metadata.version`). Clarus's
 
 ## Unreleased
 
+- `clarus-connect` 0.2.6: says that masking can miss some values, and that a password written into the definition of a table, view or
+  function is masked where we recognise it.
 - `clarus-connect` 0.2.6: on a Mac, a gunicorn service is started with `no_proxy='*'` for the local check only (its
   workers can crash while recording); `check --local` says so when such a service recorded nothing.
 - `clarus-connect` 0.2.6: a laptop with no Node, or with neither `uv` nor `pipx`, has a command for every step.

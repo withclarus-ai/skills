@@ -8,8 +8,8 @@ metadata:
 # Connect this repo to Clarus
 
 Clarus records what an AI agent does in production (the requests it answers, the SQL it runs with the rows it read,
-the outside APIs and models it calls), masked inside the app before anything leaves it, so a conversation that went
-wrong can be rebuilt and replayed later. Your job: put the Clarus tracer into the code, prove it records on this
+the outside APIs and models it calls), masked inside the app before it is sent, so a conversation that went wrong can be
+rebuilt and replayed later. Masking can miss some values. Your job: put the Clarus tracer into the code, prove it records on this
 machine, get the read-only database login made, and open a pull request. The user merges and deploys it.
 
 Two different things share the word "setup": **this skill** (`/clarus-connect`, instructions for you) and the

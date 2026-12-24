@@ -91,7 +91,7 @@ phrase, secret URL parameters, and names in free text found by name lists and cu
 the same person is the same fake everywhere.
 
 Masking is pattern- and field-based, so it can miss things: a secret in free text with no cue, a code in a column whose
-name doesn't say so, or a name a process never read. The tracer's own documentation lists these cases. Review what
+name doesn't say so, a name a process never read, or a password written into the definition of a table, view or function. The tracer's own documentation lists these cases. Review what
 Clarus shows you for your data, and tell us what it misses: help@withclarus.ai.
 
 ## The tracer packages

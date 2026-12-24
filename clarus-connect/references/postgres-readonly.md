@@ -4,6 +4,9 @@ With `CLARUS_DATABASE_URL` set in production, the tracer also keeps the rows eac
 masked snapshot (the first within about 10 minutes of connecting, then nightly), so a replay sees the data the agent
 saw. The login is read-only, enforced by Postgres: the tracer refuses a superuser or a login that can write.
 
+The snapshot includes the definitions of tables, views and functions. A password written into one of them is masked where we
+recognise it; we can miss one, so tell the user to keep none there.
+
 ## Steps
 
 0. You (the coding agent) have no terminal, and `<DB_APPLY>` refuses to run without one. Run `<ANY_SETUP> db` yourself: it
